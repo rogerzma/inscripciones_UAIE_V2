@@ -92,3 +92,33 @@ export const ofertaDemo = [
     ],
   },
 ];
+
+/* ---------------- Tutor ---------------- */
+
+export const tutorDemo = {
+  nombre: "Roberto",
+  apellidos: "Sánchez Ávila",
+  matricula: "T0001",
+};
+
+/*
+  Alumnos asignados al tutor.
+  estatusHorario:     "En espera" (aún no envía horario) | "Falta de revisar" | "Revisado"
+  estatusComprobante: null (sin comprobante) | "Pendiente" | "Rechazado" | "Aceptado"
+*/
+export const alumnosTutorDemo = [
+  { matricula: "202600123", nombre: "Ana López Martínez", carreraId: "ISftw", estatusHorario: "Falta de revisar", estatusComprobante: "Pendiente" },
+  { matricula: "202600124", nombre: "Bruno Castillo Ruiz", carreraId: "ISftw", estatusHorario: "Revisado", estatusComprobante: "Aceptado" },
+  { matricula: "202600131", nombre: "Carla Esparza Díaz", carreraId: "ISftw", estatusHorario: "En espera", estatusComprobante: null },
+  { matricula: "202600140", nombre: "Daniel Fuentes Ortiz", carreraId: "ICmp", estatusHorario: "Falta de revisar", estatusComprobante: "Rechazado" },
+  { matricula: "202600152", nombre: "Elisa García Ramos", carreraId: "ICmp", estatusHorario: "Revisado", estatusComprobante: "Pendiente" },
+  { matricula: "202600167", nombre: "Fernando Hernández Gil", carreraId: "IElec", estatusHorario: "Revisado", estatusComprobante: null },
+  { matricula: "202600175", nombre: "Gabriela Ibarra Luna", carreraId: "IElec", estatusHorario: "En espera", estatusComprobante: null },
+];
+
+// Por carrera, si el coordinador habilitó la entrega de comprobante de pago
+export const comprobanteHabilitadoDemo = {
+  ISftw: true,
+  ICmp: true,
+  IElec: false,
+};

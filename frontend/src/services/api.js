@@ -1,5 +1,7 @@
 // La información actual es mientras se construye el backend
-import { alumnoDemo, ofertaDemo, PERIODO_ACTUAL } from "../data/mockData";
+import {
+  alumnoDemo, alumnosTutorDemo, comprobanteHabilitadoDemo, ofertaDemo, PERIODO_ACTUAL, tutorDemo,
+} from "../data/mockData";
 
 export const USE_MOCK = true;
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
@@ -59,7 +61,9 @@ export const api = {
   async iniciarSesion(datos) {
     if (USE_MOCK) {
       await esperar();
-      const sesion = { rol: datos.rol, matricula: datos.matricula, carreraId: datos.carrera, token: "demo" };
+      // El backend decide el rol real del personal (tutor, coordinador, ...). En demo: tutor.
+      const rol = datos.rol === "personal" ? "tutor" : datos.rol;
+      const sesion = { rol, matricula: datos.matricula, carreraId: datos.carrera, token: "demo" };
       escribir(sessionStorage, CLAVE_SESION, sesion);
       return sesion;
     }
@@ -163,6 +167,33 @@ export const api = {
     const form = new FormData();
     form.append("comprobante", archivo);
     return http("/alumnos/me/inscripcion/comprobante", { method: "POST", body: form });
+  },
+
+  /* ---------------- Tutor ---------------- */
+
+  async obtenerTutor() {
+    if (USE_MOCK) {
+      await esperar(150);
+      const sesion = this.obtenerSesion();
+      return { ...tutorDemo, matricula: sesion?.matricula || tutorDemo.matricula };
+    }
+    return http("/tutores/me");
+  },
+
+  /**
+   * Alumnos asignados al tutor, ya con su estatus de horario y de comprobante.
+   * Una sola petición: el backend une alumno + estatus + configuración de la carrera.
+   * Respuesta: [{ matricula, nombre, carreraId, estatusHorario, estatusComprobante, comprobanteHabilitado }]
+   */
+  async obtenerAlumnosTutor() {
+    if (USE_MOCK) {
+      await esperar();
+      return alumnosTutorDemo.map((a) => ({
+        ...a,
+        comprobanteHabilitado: comprobanteHabilitadoDemo[a.carreraId] ?? true,
+      }));
+    }
+    return http("/tutores/me/alumnos");
   },
 
   /* ----- Solo para demo: simula la respuesta de control escolar ----- */

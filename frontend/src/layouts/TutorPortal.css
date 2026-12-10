@@ -1,0 +1,117 @@
+/* =========================================================
+   Portal del tutor — complementos al estilo del portal
+   (usa las variables definidas en .portal)
+   ========================================================= */
+
+/* Tarjetas de resumen que también filtran */
+.stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stat {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.stat:hover {
+  box-shadow: 0 2px 8px rgba(16, 36, 65, 0.06);
+}
+
+.stat.is-active {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 2px rgba(20, 45, 73, 0.12);
+}
+
+.stat--warning { border-left-color: #e0a63a; }
+.stat--success { border-left-color: #3aa76d; }
+.stat--neutral { border-left-color: var(--border-strong); }
+
+.stat__valor {
+  font-family: "Outfit", "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.stat__titulo {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Filtro por estatus junto al buscador */
+.select-filtro select {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.select-filtro select:focus {
+  outline: none;
+  border-color: #48698c;
+  box-shadow: 0 0 0 3px rgba(72, 105, 140, 0.16);
+}
+
+/* Columna de acciones de la tabla */
+.table .acciones {
+  text-align: right;
+}
+
+.table td .tag,
+.table td .muted {
+  white-space: nowrap;
+}
+
+.acciones__grupo {
+  display: inline-flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.acciones__grupo .btn {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .select-filtro,
+  .select-filtro select {
+    width: 100%;
+  }
+}

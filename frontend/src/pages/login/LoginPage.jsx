@@ -78,13 +78,15 @@ export default function LoginPage() {
 
     try {
       setEnviando(true);
-      await api.iniciarSesion(datos);
-      if (esPersonal) {
-        // El panel del personal se agregará después
-        setMensaje("Sesión de personal iniciada. El panel del personal aún no está disponible.");
+      const sesion = await api.iniciarSesion(datos);
+      // Cada rol tiene su propio portal; el backend indica el rol real del personal
+      const inicioPorRol = { alumno: "/alumno/materias", tutor: "/tutor/alumnos" };
+      const destino = inicioPorRol[sesion.rol];
+      if (!destino) {
+        setMensaje("Tu rol aún no tiene un panel disponible.");
         return;
       }
-      navigate("/alumno/materias", { replace: true });
+      navigate(destino, { replace: true });
     } catch (err) {
       setMensaje(err.message);
     } finally {
