@@ -1,13 +1,34 @@
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { api, USE_MOCK } from "../services/api";
 import { IconSalir } from "../components/Icons";
 import "./AlumnoPortal.css";
 
+export interface ItemMenu {
+  to: string;
+  label: string;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+}
+
+export interface UsuarioPortal {
+  nombre: string;
+  iniciales: string;
+  rol: string;
+}
+
+interface PortalShellProps {
+  etiquetaMenu: string;
+  menu: ItemMenu[];
+  inicio: string;
+  usuario: UsuarioPortal | null;
+  children: ReactNode;
+}
+
 /*
   Estructura común de los portales (alumno, tutor, ...):
   encabezado con logos y usuario, menú lateral y área de contenido.
 */
-export default function PortalShell({ etiquetaMenu, menu, inicio, usuario, children }) {
+export default function PortalShell({ etiquetaMenu, menu, inicio, usuario, children }: PortalShellProps) {
   const navigate = useNavigate();
 
   function cerrarSesion() {

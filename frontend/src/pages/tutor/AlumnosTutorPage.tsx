@@ -1,35 +1,47 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { nombreCarrera } from "../../data/carreras";
+import { useContextoTutor } from "../../hooks/useContextoTutor";
 import { IconBuscar, IconCalendario, IconDescargar, IconArchivo, IconUsuario } from "../../components/Icons";
+import type { AlumnoTutorConComprobante, EstatusComprobante, EstatusHorario, TipoEtiqueta } from "../../types";
 
 // Estatus del horario -> etiqueta visual
-const ESTATUS_HORARIO = {
+const ESTATUS_HORARIO: Record<EstatusHorario, { tipo: TipoEtiqueta; ayuda: string }> = {
   "En espera": { tipo: "neutral", ayuda: "El alumno aún no envía su horario" },
   "Falta de revisar": { tipo: "warning", ayuda: "Horario enviado, pendiente de tu revisión" },
   Revisado: { tipo: "success", ayuda: "Ya revisaste este horario" },
 };
 
 // Estatus del comprobante -> etiqueta visual
-const ESTATUS_COMPROBANTE = {
+const ESTATUS_COMPROBANTE: Record<EstatusComprobante, { texto: string; tipo: TipoEtiqueta }> = {
   Pendiente: { texto: "Pendiente", tipo: "warning" },
   Rechazado: { texto: "Rechazado", tipo: "danger" },
   Aceptado: { texto: "Aceptado", tipo: "success" },
 };
 
+const LISTA_ESTATUS = Object.keys(ESTATUS_HORARIO) as EstatusHorario[];
+
+/** Valida que el texto de la URL sea un estatus conocido */
+function esEstatusHorario(valor: string): valor is EstatusHorario {
+  return valor in ESTATUS_HORARIO;
+}
+
+type Filtro = "q" | "estatus";
+
 export default function AlumnosTutorPage() {
-  const { tutor } = useOutletContext();
-  const [alumnos, setAlumnos] = useState([]);
+  const { tutor } = useContextoTutor();
+  const [alumnos, setAlumnos] = useState<AlumnoTutorConComprobante[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
   // Los filtros viven en la URL: al regresar de otra pantalla se conservan solos
   const [params, setParams] = useSearchParams();
   const busqueda = params.get("q") ?? "";
-  const filtroEstatus = params.get("estatus") ?? "";
+  const estatusUrl = params.get("estatus") ?? "";
+  const filtroEstatus: EstatusHorario | "" = esEstatusHorario(estatusUrl) ? estatusUrl : "";
 
-  function cambiarFiltro(clave, valor) {
+  function cambiarFiltro(clave: Filtro, valor: string) {
     setParams(
       (prev) => {
         const nuevos = new URLSearchParams(prev);
@@ -45,17 +57,23 @@ export default function AlumnosTutorPage() {
     let activo = true;
     api
       .obtenerAlumnosTutor()
-      .then((lista) => activo && setAlumnos(lista))
-      .catch(() => activo && setError("No pudimos cargar la lista de alumnos. Recarga la página."))
-      .finally(() => activo && setCargando(false));
+      .then((lista) => {
+        if (activo) setAlumnos(lista);
+      })
+      .catch(() => {
+        if (activo) setError("No pudimos cargar la lista de alumnos. Recarga la página.");
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
     return () => {
       activo = false;
     };
   }, []);
 
   const conteo = useMemo(() => {
-    const c = { "En espera": 0, "Falta de revisar": 0, Revisado: 0 };
-    for (const a of alumnos) if (a.estatusHorario in c) c[a.estatusHorario]++;
+    const c: Record<EstatusHorario, number> = { "En espera": 0, "Falta de revisar": 0, Revisado: 0 };
+    for (const a of alumnos) c[a.estatusHorario]++;
     return c;
   }, [alumnos]);
 
@@ -77,7 +95,7 @@ export default function AlumnosTutorPage() {
       .map((fila) => fila.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
       .join("\r\n");
     // BOM para que Excel respete los acentos
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -112,7 +130,7 @@ export default function AlumnosTutorPage() {
           {/* Resumen: cada tarjeta también funciona como filtro rápido */}
           <ul className="stats" aria-label="Resumen por estatus de horario">
             <Stat titulo="Total" valor={alumnos.length} activo={!filtroEstatus} onClick={() => cambiarFiltro("estatus", "")} />
-            {Object.keys(ESTATUS_HORARIO).map((e) => (
+            {LISTA_ESTATUS.map((e) => (
               <Stat
                 key={e}
                 titulo={e}
@@ -148,7 +166,7 @@ export default function AlumnosTutorPage() {
                   <span className="sr-only">Filtrar por estatus</span>
                   <select value={filtroEstatus} onChange={(e) => cambiarFiltro("estatus", e.target.value)}>
                     <option value="">Todos los estatus</option>
-                    {Object.keys(ESTATUS_HORARIO).map((e) => (
+                    {LISTA_ESTATUS.map((e) => (
                       <option key={e} value={e}>
                         {e}
                       </option>
@@ -215,9 +233,10 @@ export default function AlumnosTutorPage() {
   );
 }
 
-function FilaAlumno({ alumno }) {
-  const horario = ESTATUS_HORARIO[alumno.estatusHorario] ?? { tipo: "neutral", ayuda: "" };
-  const comprobante = alumno.comprobanteHabilitado ? ESTATUS_COMPROBANTE[alumno.estatusComprobante] : null;
+function FilaAlumno({ alumno }: { alumno: AlumnoTutorConComprobante }) {
+  const horario = ESTATUS_HORARIO[alumno.estatusHorario];
+  const comprobante =
+    alumno.comprobanteHabilitado && alumno.estatusComprobante ? ESTATUS_COMPROBANTE[alumno.estatusComprobante] : null;
   const puedeRevisar = alumno.estatusHorario !== "En espera";
   const ruta = `/tutor/alumnos/${alumno.matricula}`;
 
@@ -263,7 +282,15 @@ function FilaAlumno({ alumno }) {
   );
 }
 
-function Stat({ titulo, valor, tipo = "neutral", activo, onClick }) {
+interface StatProps {
+  titulo: string;
+  valor: number;
+  tipo?: TipoEtiqueta;
+  activo: boolean;
+  onClick: () => void;
+}
+
+function Stat({ titulo, valor, tipo = "neutral", activo, onClick }: StatProps) {
   return (
     <li>
       <button type="button" className={`stat stat--${tipo} ${activo ? "is-active" : ""}`} aria-pressed={activo} onClick={onClick}>
@@ -274,11 +301,11 @@ function Stat({ titulo, valor, tipo = "neutral", activo, onClick }) {
   );
 }
 
-function textoComprobante(a) {
+function textoComprobante(a: AlumnoTutorConComprobante): string {
   if (!a.comprobanteHabilitado) return "Deshabilitado";
-  return ESTATUS_COMPROBANTE[a.estatusComprobante]?.texto ?? "Sin comprobante";
+  return a.estatusComprobante ? ESTATUS_COMPROBANTE[a.estatusComprobante].texto : "Sin comprobante";
 }
 
-function normalizar(texto) {
-  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+function normalizar(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }

@@ -1,9 +1,14 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { IconReloj } from "../../components/Icons";
 
+interface EnConstruccionPageProps {
+  titulo: string;
+}
+
 // Temporal: aquí irán "Revisar horario" y "Validar comprobante"
-export default function EnConstruccionPage({ titulo }) {
-  const { matricula } = useParams();
+export default function EnConstruccionPage({ titulo }: EnConstruccionPageProps) {
+  const { matricula } = useParams<{ matricula: string }>();
+  const navigate = useNavigate();
 
   return (
     <div className="page">
@@ -25,9 +30,9 @@ export default function EnConstruccionPage({ titulo }) {
           </span>
           <h3>Esta sección está en construcción</h3>
           <p>Muy pronto podrás hacer esta revisión desde aquí.</p>
-          <Link to={-1} className="btn btn--outline">
+          <button type="button" className="btn btn--outline" onClick={() => navigate(-1)}>
             Regresar a la lista
-          </Link>
+          </button>
         </div>
       </section>
     </div>

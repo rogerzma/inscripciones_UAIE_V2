@@ -2,14 +2,17 @@
 import {
   alumnoDemo, alumnosTutorDemo, comprobanteHabilitadoDemo, ofertaDemo, PERIODO_ACTUAL, tutorDemo,
 } from "../data/mockData";
+import type {
+  Alumno, AlumnoTutorConComprobante, DatosLogin, EstadoInscripcion, Inscripcion, Materia, Periodo, Sesion, Tutor,
+} from "../types";
 
 export const USE_MOCK = true;
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
 
 const CLAVE_SESION = "uaie:sesion";
 const CLAVE_INSCRIPCION = "uaie:inscripcion";
 
-export const INSCRIPCION_INICIAL = {
+export const INSCRIPCION_INICIAL: Inscripcion = {
   periodoId: PERIODO_ACTUAL.id,
   estado: "seleccion", // seleccion | pago | revision | validada | rechazada
   grupos: [],          // ids de grupo confirmados, p. ej. ["IS501-A", "IS502-A"]
@@ -19,18 +22,18 @@ export const INSCRIPCION_INICIAL = {
 
 /* ---------------- Helpers ---------------- */
 
-const esperar = (ms = 350) => new Promise((r) => setTimeout(r, ms));
+const esperar = (ms = 350) => new Promise<void>((r) => setTimeout(r, ms));
 
-function leer(storage, clave, porDefecto) {
+function leer<T>(storage: Storage, clave: string, porDefecto: T): T {
   try {
     const valor = storage.getItem(clave);
-    return valor ? JSON.parse(valor) : porDefecto;
+    return valor ? (JSON.parse(valor) as T) : porDefecto;
   } catch {
     return porDefecto;
   }
 }
 
-function escribir(storage, clave, valor) {
+function escribir(storage: Storage, clave: string, valor: unknown): void {
   try {
     storage.setItem(clave, JSON.stringify(valor));
   } catch {
@@ -38,8 +41,8 @@ function escribir(storage, clave, valor) {
   }
 }
 
-async function http(ruta, opciones = {}) {
-  const sesion = leer(sessionStorage, CLAVE_SESION, null);
+async function http<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
+  const sesion = leer<Sesion | null>(sessionStorage, CLAVE_SESION, null);
   const esFormData = opciones.body instanceof FormData;
   const res = await fetch(`${API_URL}${ruta}`, {
     ...opciones,
@@ -51,32 +54,31 @@ async function http(ruta, opciones = {}) {
   });
   const datos = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(datos.mensaje ?? "Ocurrió un error. Intenta de nuevo.");
-  return datos;
+  return datos as T;
 }
 
 /* ---------------- API ---------------- */
 
 export const api = {
-  /** datos = { rol, carrera, matricula, password? } */
-  async iniciarSesion(datos) {
+  async iniciarSesion(datos: DatosLogin): Promise<Sesion> {
     if (USE_MOCK) {
       await esperar();
       // El backend decide el rol real del personal (tutor, coordinador, ...). En demo: tutor.
       const rol = datos.rol === "personal" ? "tutor" : datos.rol;
-      const sesion = { rol, matricula: datos.matricula, carreraId: datos.carrera, token: "demo" };
+      const sesion: Sesion = { rol, matricula: datos.matricula, carreraId: datos.carrera, token: "demo" };
       escribir(sessionStorage, CLAVE_SESION, sesion);
       return sesion;
     }
-    const sesion = await http("/auth/login", { method: "POST", body: JSON.stringify(datos) });
-    escribir(sessionStorage, CLAVE_SESION, sesion); // { rol, matricula, carreraId, token }
+    const sesion = await http<Sesion>("/auth/login", { method: "POST", body: JSON.stringify(datos) });
+    escribir(sessionStorage, CLAVE_SESION, sesion);
     return sesion;
   },
 
-  obtenerSesion() {
-    return leer(sessionStorage, CLAVE_SESION, null);
+  obtenerSesion(): Sesion | null {
+    return leer<Sesion | null>(sessionStorage, CLAVE_SESION, null);
   },
 
-  cerrarSesion() {
+  cerrarSesion(): void {
     try {
       sessionStorage.removeItem(CLAVE_SESION);
     } catch {
@@ -84,7 +86,7 @@ export const api = {
     }
   },
 
-  async obtenerAlumno() {
+  async obtenerAlumno(): Promise<Alumno> {
     if (USE_MOCK) {
       await esperar();
       const sesion = this.obtenerSesion();
@@ -95,62 +97,62 @@ export const api = {
         carreraId: sesion?.carreraId || alumnoDemo.carreraId,
       };
     }
-    return http("/alumnos/me");
+    return http<Alumno>("/alumnos/me");
   },
 
-  async obtenerPeriodo() {
+  async obtenerPeriodo(): Promise<Periodo> {
     if (USE_MOCK) return PERIODO_ACTUAL;
-    return http("/periodos/actual");
+    return http<Periodo>("/periodos/actual");
   },
 
-  async obtenerOferta() {
+  async obtenerOferta(): Promise<Materia[]> {
     if (USE_MOCK) {
       await esperar();
       return ofertaDemo;
     }
-    return http("/alumnos/me/oferta");
+    return http<Materia[]>("/alumnos/me/oferta");
   },
 
-  async obtenerInscripcion() {
+  async obtenerInscripcion(): Promise<Inscripcion> {
     if (USE_MOCK) {
       await esperar(150);
       return leer(localStorage, CLAVE_INSCRIPCION, INSCRIPCION_INICIAL);
     }
-    return http("/alumnos/me/inscripcion");
+    return http<Inscripcion>("/alumnos/me/inscripcion");
   },
 
   /** Guarda la selección de grupos y pasa el estado a "pago" */
-  async guardarSeleccion(gruposIds) {
+  async guardarSeleccion(gruposIds: string[]): Promise<Inscripcion> {
     if (USE_MOCK) {
       await esperar();
       const actual = leer(localStorage, CLAVE_INSCRIPCION, INSCRIPCION_INICIAL);
-      const nueva = { ...actual, grupos: gruposIds, estado: "pago" };
+      const nueva: Inscripcion = { ...actual, grupos: gruposIds, estado: "pago" };
       escribir(localStorage, CLAVE_INSCRIPCION, nueva);
       return nueva;
     }
-    return http("/alumnos/me/inscripcion/seleccion", {
+    return http<Inscripcion>("/alumnos/me/inscripcion/seleccion", {
       method: "PUT",
       body: JSON.stringify({ grupos: gruposIds }),
     });
   },
 
   /** Regresa a la selección (solo permitido antes de enviar el comprobante) */
-  async editarSeleccion() {
+  async editarSeleccion(): Promise<Inscripcion> {
     if (USE_MOCK) {
       const actual = leer(localStorage, CLAVE_INSCRIPCION, INSCRIPCION_INICIAL);
-      const nueva = { ...actual, estado: "seleccion" };
+      const nueva: Inscripcion = { ...actual, estado: "seleccion" };
       escribir(localStorage, CLAVE_INSCRIPCION, nueva);
       return nueva;
     }
-    return http("/alumnos/me/inscripcion/editar", { method: "POST" });
+    return http<Inscripcion>("/alumnos/me/inscripcion/editar", { method: "POST" });
   },
 
   /** Sube el comprobante (PDF/JPG/PNG) y pasa el estado a "revision" */
-  async subirComprobante(archivo) {
+  async subirComprobante(archivo: File): Promise<Inscripcion> {
     if (USE_MOCK) {
       await esperar(700);
       const actual = leer(localStorage, CLAVE_INSCRIPCION, INSCRIPCION_INICIAL);
-      const nueva = {
+      const nueva: Inscripcion = {
         ...actual,
         estado: "revision",
         motivoRechazo: "",
@@ -166,26 +168,25 @@ export const api = {
     }
     const form = new FormData();
     form.append("comprobante", archivo);
-    return http("/alumnos/me/inscripcion/comprobante", { method: "POST", body: form });
+    return http<Inscripcion>("/alumnos/me/inscripcion/comprobante", { method: "POST", body: form });
   },
 
   /* ---------------- Tutor ---------------- */
 
-  async obtenerTutor() {
+  async obtenerTutor(): Promise<Tutor> {
     if (USE_MOCK) {
       await esperar(150);
       const sesion = this.obtenerSesion();
       return { ...tutorDemo, matricula: sesion?.matricula || tutorDemo.matricula };
     }
-    return http("/tutores/me");
+    return http<Tutor>("/tutores/me");
   },
 
   /**
    * Alumnos asignados al tutor, ya con su estatus de horario y de comprobante.
    * Una sola petición: el backend une alumno + estatus + configuración de la carrera.
-   * Respuesta: [{ matricula, nombre, carreraId, estatusHorario, estatusComprobante, comprobanteHabilitado }]
    */
-  async obtenerAlumnosTutor() {
+  async obtenerAlumnosTutor(): Promise<AlumnoTutorConComprobante[]> {
     if (USE_MOCK) {
       await esperar();
       return alumnosTutorDemo.map((a) => ({
@@ -193,18 +194,18 @@ export const api = {
         comprobanteHabilitado: comprobanteHabilitadoDemo[a.carreraId] ?? true,
       }));
     }
-    return http("/tutores/me/alumnos");
+    return http<AlumnoTutorConComprobante[]>("/tutores/me/alumnos");
   },
 
   /* ----- Solo para demo: simula la respuesta de control escolar ----- */
-  simularDictamen(estado, motivo = "") {
+  simularDictamen(estado: EstadoInscripcion, motivo = ""): Inscripcion {
     const actual = leer(localStorage, CLAVE_INSCRIPCION, INSCRIPCION_INICIAL);
-    const nueva = { ...actual, estado, motivoRechazo: motivo };
+    const nueva: Inscripcion = { ...actual, estado, motivoRechazo: motivo };
     escribir(localStorage, CLAVE_INSCRIPCION, nueva);
     return nueva;
   },
 
-  reiniciarDemo() {
+  reiniciarDemo(): Inscripcion {
     escribir(localStorage, CLAVE_INSCRIPCION, INSCRIPCION_INICIAL);
     return INSCRIPCION_INICIAL;
   },

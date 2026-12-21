@@ -6,8 +6,9 @@
   Días: 0 = Lunes, 1 = Martes, 2 = Miércoles, 3 = Jueves, 4 = Viernes
   Horas en formato 24 h "HH:MM"
 */
+import type { Alumno, AlumnoTutor, Materia, Periodo, Tutor } from "../types";
 
-export const PERIODO_ACTUAL = {
+export const PERIODO_ACTUAL: Periodo = {
   id: "2026-2",
   nombre: "Agosto – Diciembre 2026",
 };
@@ -15,7 +16,7 @@ export const PERIODO_ACTUAL = {
 // Máximo de créditos que un alumno puede inscribir en el periodo
 export const LIMITE_CREDITOS = 48;
 
-export const alumnoDemo = {
+export const alumnoDemo: Alumno = {
   nombre: "Ana",
   apellidos: "López Martínez",
   matricula: "202600123",
@@ -26,7 +27,7 @@ export const alumnoDemo = {
 };
 
 // Oferta académica del semestre: cada materia tiene uno o más grupos
-export const ofertaDemo = [
+export const ofertaDemo: Materia[] = [
   {
     clave: "IS501",
     nombre: "Arquitectura de Software",
@@ -95,7 +96,7 @@ export const ofertaDemo = [
 
 /* ---------------- Tutor ---------------- */
 
-export const tutorDemo = {
+export const tutorDemo: Tutor = {
   nombre: "Roberto",
   apellidos: "Sánchez Ávila",
   matricula: "T0001",
@@ -106,7 +107,7 @@ export const tutorDemo = {
   estatusHorario:     "En espera" (aún no envía horario) | "Falta de revisar" | "Revisado"
   estatusComprobante: null (sin comprobante) | "Pendiente" | "Rechazado" | "Aceptado"
 */
-export const alumnosTutorDemo = [
+export const alumnosTutorDemo: AlumnoTutor[] = [
   { matricula: "202600123", nombre: "Ana López Martínez", carreraId: "ISftw", estatusHorario: "Falta de revisar", estatusComprobante: "Pendiente" },
   { matricula: "202600124", nombre: "Bruno Castillo Ruiz", carreraId: "ISftw", estatusHorario: "Revisado", estatusComprobante: "Aceptado" },
   { matricula: "202600131", nombre: "Carla Esparza Díaz", carreraId: "ISftw", estatusHorario: "En espera", estatusComprobante: null },
@@ -117,7 +118,7 @@ export const alumnosTutorDemo = [
 ];
 
 // Por carrera, si el coordinador habilitó la entrega de comprobante de pago
-export const comprobanteHabilitadoDemo = {
+export const comprobanteHabilitadoDemo: Record<string, boolean> = {
   ISftw: true,
   ICmp: true,
   IElec: false,

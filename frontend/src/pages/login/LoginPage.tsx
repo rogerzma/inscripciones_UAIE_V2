@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useState, type ComponentType, type FormEvent, type SVGProps } from "react";
 import { useNavigate } from "react-router-dom";
 import { carreras } from "../../data/carreras";
 import { api } from "../../services/api";
+import type { DatosLogin, RolLogin, RolSesion } from "../../types";
 import "./LoginPage.css";
 
-const roles = [
+type IconProps = SVGProps<SVGSVGElement>;
+type Campo = "carrera" | "matricula" | "password";
+type Errores = Partial<Record<Campo, string>>;
+
+const roles: { value: RolLogin; label: string; Icon: ComponentType<IconProps> }[] = [
   { value: "alumno", label: "Alumno", Icon: IconBirrete },
   { value: "personal", label: "Personal", Icon: IconMaletin },
 ];
@@ -18,17 +23,17 @@ const roles = [
 export default function LoginPage() {
   const navigate = useNavigate();
   const [enviando, setEnviando] = useState(false);
-  const [rol, setRol] = useState("alumno");
+  const [rol, setRol] = useState<RolLogin>("alumno");
   const [carrera, setCarrera] = useState("");
   const [matricula, setMatricula] = useState("");
   const [password, setPassword] = useState("");
   const [mostrarPassword, setMostrarPassword] = useState(false);
-  const [errores, setErrores] = useState({});
+  const [errores, setErrores] = useState<Errores>({});
   const [mensaje, setMensaje] = useState("");
 
   const esPersonal = rol === "personal";
 
-  function cambiarRol(nuevoRol) {
+  function cambiarRol(nuevoRol: RolLogin) {
     setRol(nuevoRol);
     setErrores({});
     setMensaje("");
@@ -40,13 +45,13 @@ export default function LoginPage() {
   }
 
   // Limpia el error de un campo en cuanto el usuario lo corrige
-  function limpiarError(campo) {
+  function limpiarError(campo: Campo) {
     if (errores[campo]) setErrores((prev) => ({ ...prev, [campo]: undefined }));
     if (mensaje) setMensaje("");
   }
 
-  function validar() {
-    const e = {};
+  function validar(): Errores {
+    const e: Errores = {};
     if (!carrera) e.carrera = "Selecciona tu carrera.";
     if (!matricula.trim())
       e.matricula = esPersonal
@@ -56,7 +61,7 @@ export default function LoginPage() {
     return e;
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const e = validar();
@@ -64,12 +69,13 @@ export default function LoginPage() {
     if (Object.keys(e).length > 0) {
       setMensaje("");
       // Lleva el foco al primer campo con error
-      const primero = ["carrera", "matricula", "password"].find((c) => e[c]);
-      document.getElementById(primero)?.focus();
+      const campos: Campo[] = ["carrera", "matricula", "password"];
+      const primero = campos.find((c) => e[c]);
+      if (primero) document.getElementById(primero)?.focus();
       return;
     }
 
-    const datos = {
+    const datos: DatosLogin = {
       rol,
       carrera,
       matricula: matricula.trim(),
@@ -80,7 +86,7 @@ export default function LoginPage() {
       setEnviando(true);
       const sesion = await api.iniciarSesion(datos);
       // Cada rol tiene su propio portal; el backend indica el rol real del personal
-      const inicioPorRol = { alumno: "/alumno/materias", tutor: "/tutor/alumnos" };
+      const inicioPorRol: Partial<Record<RolSesion, string>> = { alumno: "/alumno/materias", tutor: "/tutor/alumnos" };
       const destino = inicioPorRol[sesion.rol];
       if (!destino) {
         setMensaje("Tu rol aún no tiene un panel disponible.");
@@ -88,7 +94,7 @@ export default function LoginPage() {
       }
       navigate(destino, { replace: true });
     } catch (err) {
-      setMensaje(err.message);
+      setMensaje(err instanceof Error ? err.message : "Ocurrió un error. Intenta de nuevo.");
     } finally {
       setEnviando(false);
     }
@@ -161,7 +167,7 @@ export default function LoginPage() {
                         name="rol"
                         value={value}
                         checked={rol === value}
-                        onChange={(e) => cambiarRol(e.target.value)}
+                        onChange={(e) => cambiarRol(e.target.value as RolLogin)}
                       />
                       <span>
                         <Icon />
@@ -361,7 +367,7 @@ function BuildingIllustration() {
   );
 }
 
-const iconProps = {
+const iconProps: IconProps = {
   width: 20,
   height: 20,
   viewBox: "0 0 24 24",
@@ -373,7 +379,7 @@ const iconProps = {
   "aria-hidden": true,
 };
 
-function IconBirrete(props) {
+function IconBirrete(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <path d="M22 10 12 5 2 10l10 5 10-5Z" />
@@ -381,7 +387,7 @@ function IconBirrete(props) {
     </svg>
   );
 }
-function IconMaletin(props) {
+function IconMaletin(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <rect x="3" y="7" width="18" height="13" rx="2" />
@@ -390,7 +396,7 @@ function IconMaletin(props) {
     </svg>
   );
 }
-function IconCredencial(props) {
+function IconCredencial(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -400,7 +406,7 @@ function IconCredencial(props) {
     </svg>
   );
 }
-function IconCandado(props) {
+function IconCandado(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <rect x="5" y="11" width="14" height="10" rx="2" />
@@ -408,7 +414,7 @@ function IconCandado(props) {
     </svg>
   );
 }
-function IconOjo(props) {
+function IconOjo(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
@@ -416,7 +422,7 @@ function IconOjo(props) {
     </svg>
   );
 }
-function IconOjoCerrado(props) {
+function IconOjoCerrado(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <path d="M3 3l18 18" />
@@ -425,14 +431,14 @@ function IconOjoCerrado(props) {
     </svg>
   );
 }
-function IconChevron(props) {
+function IconChevron(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <path d="m6 9 6 6 6-6" />
     </svg>
   );
 }
-function IconFlecha(props) {
+function IconFlecha(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <path d="M5 12h14" />
@@ -440,7 +446,7 @@ function IconFlecha(props) {
     </svg>
   );
 }
-function IconAyuda(props) {
+function IconAyuda(props: IconProps) {
   return (
     <svg {...iconProps} {...props}>
       <circle cx="12" cy="12" r="9" />
