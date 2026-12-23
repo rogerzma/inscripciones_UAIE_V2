@@ -167,7 +167,7 @@ export default function LoginPage() {
                         name="rol"
                         value={value}
                         checked={rol === value}
-                        onChange={(e) => cambiarRol(e.target.value as RolLogin)}
+                        onChange={() => cambiarRol(value)}
                       />
                       <span>
                         <Icon />
