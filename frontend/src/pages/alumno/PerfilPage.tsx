@@ -1,7 +1,8 @@
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useContextoAlumno } from "../../hooks/useContextoAlumno";
 
 export default function PerfilPage() {
-  const { alumno, periodo } = useOutletContext();
+  const { alumno, periodo } = useContextoAlumno();
 
   return (
     <div className="page">

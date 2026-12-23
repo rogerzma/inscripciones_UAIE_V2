@@ -1,0 +1,118 @@
+/* =========================================================
+   Portal del tutor — estilos propios de sus páginas.
+   La base (layout, tarjetas, tabla, botones, etiquetas) viene de AlumnoPortal.css
+   ========================================================= */
+
+/* ---------- Resumen por estatus (también filtra) ---------- */
+.stats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stat {
+  --stat-color: #8a97ab;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--stat-color);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.stat:hover {
+  border-color: var(--border-strong);
+  border-left-color: var(--stat-color);
+}
+
+.stat.is-active {
+  box-shadow: 0 0 0 2px var(--stat-color);
+}
+
+.stat:focus-visible {
+  outline: 3px solid rgba(72, 105, 140, 0.35);
+  outline-offset: 2px;
+}
+
+.stat__valor {
+  font-family: "Outfit", "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.stat__titulo {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stat--info { --stat-color: var(--info); }
+.stat--warning { --stat-color: #c98a1b; }
+.stat--success { --stat-color: var(--success); }
+.stat--danger { --stat-color: var(--danger); }
+
+/* ---------- Filtro por estatus ---------- */
+.select-filtro select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.select-filtro select:focus {
+  outline: none;
+  border-color: #48698c;
+  box-shadow: 0 0 0 3px rgba(72, 105, 140, 0.16);
+}
+
+/* Botón con apariencia de enlace (p. ej. "Limpiar filtros") */
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Columna de acciones ---------- */
+.table .acciones {
+  text-align: right;
+}
+
+.acciones__grupo {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .select-filtro,
+  .select-filtro select {
+    width: 100%;
+  }
+}

@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import { DIAS, aMinutos } from "../utils/horarios";
+import type { Seleccion } from "../types";
 
 /*
   Vista de horario semanal (Lun–Vie).
@@ -7,7 +9,7 @@ import { DIAS, aMinutos } from "../utils/horarios";
 */
 const COLORES = ["#1f4e8c", "#8a5a14", "#0f6b5c", "#6b3fa0", "#a1373a", "#2f6f9f", "#5b6b1f"];
 
-export default function HorarioSemanal({ seleccion }) {
+export default function HorarioSemanal({ seleccion }: { seleccion: Seleccion[] }) {
   const sesiones = seleccion.flatMap(({ materia, grupo }, i) =>
     grupo.sesiones.map((s) => ({ ...s, materia, color: COLORES[i % COLORES.length] }))
   );
@@ -51,7 +53,7 @@ export default function HorarioSemanal({ seleccion }) {
             <span
               key={i}
               className="horario__bloque"
-              style={{ gridColumn: s.dia + 2, gridRow: `${desde} / ${hasta}`, "--c": s.color }}
+              style={{ gridColumn: s.dia + 2, gridRow: `${desde} / ${hasta}`, "--c": s.color } as CSSProperties}
               title={`${s.materia.nombre} · ${s.inicio}–${s.fin}`}
             >
               <strong>{s.materia.clave}</strong>
