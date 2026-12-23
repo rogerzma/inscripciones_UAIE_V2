@@ -1,14 +1,30 @@
+import type { ComponentType } from "react";
 import { Link } from "react-router-dom";
-import { IconAlerta, IconCheckCirculo, IconInfo, IconReloj } from "./Icons";
+import { IconAlerta, IconCheckCirculo, IconInfo, IconReloj, type IconProps } from "./Icons";
+// El tipo se renombra para no chocar con el nombre del componente
+import type { EstadoInscripcion as Estado, Inscripcion, TipoEtiqueta } from "../types";
+
+interface Aviso {
+  tipo: TipoEtiqueta;
+  Icono: ComponentType<IconProps>;
+  titulo: string;
+  texto: string;
+  accion: string | null;
+}
+
+interface EstadoInscripcionProps {
+  inscripcion: Inscripcion;
+  haySeleccion: boolean;
+}
 
 /*
   Aviso con el estado actual de la inscripción.
   Se usa en la página de Materias para que el alumno sepa qué sigue.
 */
-export default function EstadoInscripcion({ inscripcion, haySeleccion }) {
+export default function EstadoInscripcion({ inscripcion, haySeleccion }: EstadoInscripcionProps) {
   const { estado, motivoRechazo } = inscripcion;
 
-  const avisos = {
+  const avisos: Record<Estado, Aviso> = {
     seleccion: haySeleccion
       ? { tipo: "info", Icono: IconInfo, titulo: "Tienes materias sin confirmar",
           texto: "Revisa tu selección y confírmala para continuar con el pago.", accion: "Continuar inscripción" }
@@ -43,11 +59,3 @@ export default function EstadoInscripcion({ inscripcion, haySeleccion }) {
     </div>
   );
 }
-
-export const ETIQUETAS_ESTADO = {
-  seleccion: { texto: "Sin confirmar", tipo: "neutral" },
-  pago: { texto: "Pendiente de pago", tipo: "warning" },
-  revision: { texto: "En revisión", tipo: "info" },
-  validada: { texto: "Inscrito", tipo: "success" },
-  rechazada: { texto: "Rechazada", tipo: "danger" },
-};

@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
-import EstadoInscripcion, { ETIQUETAS_ESTADO } from "../../components/EstadoInscripcion";
+import { Link } from "react-router-dom";
+import EstadoInscripcion from "../../components/EstadoInscripcion";
 import { IconBuscar, IconDescargar, IconLibro } from "../../components/Icons";
+import { useContextoAlumno } from "../../hooks/useContextoAlumno";
+import { ETIQUETAS_ESTADO } from "../../utils/estados";
+import { descargarCSV } from "../../utils/csv";
 import { formatearHorario } from "../../utils/horarios";
+import { normalizar } from "../../utils/texto";
 
 export default function MateriasPage() {
-  const { alumno, periodo, inscripcion, seleccionGuardada, seleccionBorrador } = useOutletContext();
+  const { alumno, periodo, inscripcion, seleccionGuardada, seleccionBorrador } = useContextoAlumno();
   const [busqueda, setBusqueda] = useState("");
 
   // Antes de confirmar mostramos el borrador; después, lo guardado en el servidor
@@ -25,23 +29,13 @@ export default function MateriasPage() {
 
   const totalCreditos = seleccion.reduce((t, { materia }) => t + materia.creditos, 0);
 
-  function descargarCSV() {
+  function exportarCSV() {
     const encabezado = ["Clave", "Materia", "Docente", "Créditos", "Horario", "Grupo", "Aula"];
     const datos = seleccion.map(({ materia, grupo }) => [
       materia.clave, materia.nombre, grupo.docente, materia.creditos,
       formatearHorario(grupo.sesiones), grupo.grupo, grupo.aula,
     ]);
-    const csv = [encabezado, ...datos]
-      .map((fila) => fila.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
-      .join("\r\n");
-    // BOM para que Excel respete los acentos
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `materias_${alumno.matricula}_${periodo.id}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    descargarCSV(`materias_${alumno.matricula}_${periodo.id}.csv`, [encabezado, ...datos]);
   }
 
   return (
@@ -120,7 +114,7 @@ export default function MateriasPage() {
             <button
               type="button"
               className="btn btn--outline"
-              onClick={descargarCSV}
+              onClick={exportarCSV}
               disabled={seleccion.length === 0}
             >
               <IconDescargar />
@@ -190,8 +184,4 @@ export default function MateriasPage() {
       </section>
     </div>
   );
-}
-
-function normalizar(texto) {
-  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }

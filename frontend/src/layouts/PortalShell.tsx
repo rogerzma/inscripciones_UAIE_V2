@@ -1,25 +1,35 @@
-import { Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
+import type { ComponentType, ReactNode } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { api, USE_MOCK } from "../services/api";
-import { usePortalAlumno } from "../hooks/usePortalAlumno";
-import { IconDocumento, IconLibro, IconSalir, IconUsuario } from "../components/Icons";
+import { IconSalir, type IconProps } from "../components/Icons";
 import "./AlumnoPortal.css";
 
-const menu = [
-  { to: "/alumno/materias", label: "Materias", Icon: IconLibro },
-  { to: "/alumno/inscripcion", label: "Mi inscripción", Icon: IconDocumento },
-  { to: "/alumno/perfil", label: "Mi perfil", Icon: IconUsuario },
-];
+export interface ItemMenu {
+  to: string;
+  label: string;
+  Icon: ComponentType<IconProps>;
+}
 
-export default function AlumnoLayout() {
+export interface UsuarioPortal {
+  nombre: string;
+  iniciales: string;
+  rol: string;
+}
+
+interface PortalShellProps {
+  etiquetaMenu: string;
+  menu: ItemMenu[];
+  inicio: string;
+  usuario: UsuarioPortal | null;
+  children: ReactNode;
+}
+
+/*
+  Estructura común de los portales (alumno, tutor, ...):
+  encabezado con logos y usuario, menú lateral y área de contenido.
+*/
+export default function PortalShell({ etiquetaMenu, menu, inicio, usuario, children }: PortalShellProps) {
   const navigate = useNavigate();
-  const sesion = api.obtenerSesion();
-  const portal = usePortalAlumno();
-
-  // Ruta protegida: sin sesión de alumno, regresa al login
-  if (!sesion || sesion.rol !== "alumno") return <Navigate to="/" replace />;
-
-  const { alumno, cargando, error } = portal;
-  const iniciales = alumno ? `${alumno.nombre[0]}${alumno.apellidos[0]}`.toUpperCase() : "";
 
   function cerrarSesion() {
     api.cerrarSesion();
@@ -29,31 +39,29 @@ export default function AlumnoLayout() {
   return (
     <div className="portal">
       <header className="portal-header">
-        <a className="portal-brand" href="/alumno/materias">
+        <Link className="portal-brand" to={inicio}>
           <img src="/images/logo_uaz.png" alt="UAZ" />
           <span className="portal-brand__divider" aria-hidden="true" />
           <img src="/images/logo_uaie.png" alt="UAIE" />
           <span className="portal-brand__text">Plataforma de inscripciones</span>
-        </a>
+        </Link>
 
-        {alumno && (
+        {usuario && (
           <div className="portal-user">
             <span className="portal-user__avatar" aria-hidden="true">
-              {iniciales}
+              {usuario.iniciales}
             </span>
             <span className="portal-user__info">
-              <strong>
-                {alumno.nombre} {alumno.apellidos.split(" ")[0]}
-              </strong>
-              <span>Alumno</span>
+              <strong>{usuario.nombre}</strong>
+              <span>{usuario.rol}</span>
             </span>
           </div>
         )}
       </header>
 
       <aside className="portal-sidebar">
-        <p className="portal-sidebar__label">PORTAL DEL ALUMNO</p>
-        <nav aria-label="Menú del alumno">
+        <p className="portal-sidebar__label">{etiquetaMenu}</p>
+        <nav aria-label={`Menú: ${etiquetaMenu.toLowerCase()}`}>
           <ul>
             {menu.map(({ to, label, Icon }) => (
               <li key={to}>
@@ -72,14 +80,7 @@ export default function AlumnoLayout() {
       </aside>
 
       <main className="portal-main" id="contenido">
-        {cargando && (
-          <div className="portal-loading" role="status">
-            <span className="spinner" aria-hidden="true" />
-            Cargando tu información…
-          </div>
-        )}
-        {error && <div className="banner banner--danger">{error}</div>}
-        {!cargando && !error && <Outlet context={portal} />}
+        {children}
 
         <footer className="portal-footer">
           <span>

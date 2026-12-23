@@ -1,5 +1,9 @@
+import type { ReactNode, SVGProps } from "react";
+
+export type IconProps = SVGProps<SVGSVGElement>;
+
 // Iconos SVG de trazo (sin dependencias). Heredan el color del texto.
-const base = {
+const base: IconProps = {
   width: 20,
   height: 20,
   viewBox: "0 0 24 24",
@@ -11,8 +15,8 @@ const base = {
   "aria-hidden": true,
 };
 
-const crear = (paths) =>
-  function Icono(props) {
+const crear = (paths: ReactNode) =>
+  function Icono(props: IconProps) {
     return (
       <svg {...base} {...props}>
         {paths}

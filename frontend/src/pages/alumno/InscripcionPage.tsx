@@ -1,18 +1,21 @@
 import { useRef, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
 import HorarioSemanal from "../../components/HorarioSemanal";
 import {
   IconAlerta, IconArchivo, IconCheck, IconCheckCirculo, IconFlecha,
   IconFlechaIzq, IconReloj, IconSubir, IconX,
 } from "../../components/Icons";
+import { useContextoAlumno, type ContextoAlumno } from "../../hooks/useContextoAlumno";
 import { USE_MOCK } from "../../services/api";
+import type { EstadoInscripcion, Seleccion } from "../../types";
+import { mensajeDeError } from "../../utils/errores";
 import { buscarTraslapes, formatearHorario, formatearSesion } from "../../utils/horarios";
 
 const PASOS = ["Selección de materias", "Comprobante de pago", "Validación"];
-const PASO_POR_ESTADO = { seleccion: 0, pago: 1, rechazada: 1, revision: 2, validada: 2 };
+const PASO_POR_ESTADO: Record<EstadoInscripcion, number> = { seleccion: 0, pago: 1, rechazada: 1, revision: 2, validada: 2 };
 
 export default function InscripcionPage() {
-  const portal = useOutletContext();
+  const portal = useContextoAlumno();
   const { inscripcion } = portal;
   const pasoActual = PASO_POR_ESTADO[inscripcion.estado];
 
@@ -54,7 +57,7 @@ export default function InscripcionPage() {
 function PasoSeleccion({
   oferta, seleccionBorrador, creditosBorrador, limiteCreditos,
   alternarGrupo, quitarMateria, confirmarSeleccion,
-}) {
+}: ContextoAlumno) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const excedeCreditos = creditosBorrador > limiteCreditos;
@@ -69,7 +72,7 @@ function PasoSeleccion({
       await confirmarSeleccion();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
-      setError(e.message);
+      setError(mensajeDeError(e));
     } finally {
       setGuardando(false);
     }
@@ -212,14 +215,14 @@ function PasoSeleccion({
 const TIPOS_PERMITIDOS = ["application/pdf", "image/jpeg", "image/png"];
 const TAMANO_MAXIMO = 5 * 1024 * 1024; // 5 MB
 
-function PasoPago({ alumno, inscripcion, seleccionGuardada, creditosGuardados, enviarComprobante, editarSeleccion }) {
-  const [archivo, setArchivo] = useState(null);
+function PasoPago({ alumno, inscripcion, seleccionGuardada, creditosGuardados, enviarComprobante, editarSeleccion }: ContextoAlumno) {
+  const [archivo, setArchivo] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [arrastrando, setArrastrando] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  function elegir(file) {
+  function elegir(file: File | undefined) {
     setError("");
     if (!file) return;
     if (!TIPOS_PERMITIDOS.includes(file.type)) return setError("Formato no válido. Sube un PDF, JPG o PNG.");
@@ -234,7 +237,7 @@ function PasoPago({ alumno, inscripcion, seleccionGuardada, creditosGuardados, e
       await enviarComprobante(archivo);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
-      setError(e.message);
+      setError(mensajeDeError(e));
     } finally {
       setEnviando(false);
     }
@@ -285,7 +288,7 @@ function PasoPago({ alumno, inscripcion, seleccionGuardada, creditosGuardados, e
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
             className="sr-only"
-            onChange={(e) => elegir(e.target.files[0])}
+            onChange={(e) => elegir(e.target.files?.[0])}
           />
           <span className="dropzone__icon">
             <IconSubir width={26} height={26} />
@@ -344,7 +347,7 @@ function PasoPago({ alumno, inscripcion, seleccionGuardada, creditosGuardados, e
 
 /* ======================= Paso 3: validación ======================= */
 
-function PasoValidacion({ inscripcion, seleccionGuardada, creditosGuardados, simularDictamen, reiniciarDemo }) {
+function PasoValidacion({ inscripcion, seleccionGuardada, creditosGuardados, simularDictamen, reiniciarDemo }: ContextoAlumno) {
   const validada = inscripcion.estado === "validada";
   const fecha = inscripcion.comprobante?.enviadoEn
     ? new Date(inscripcion.comprobante.enviadoEn).toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short" })
@@ -415,7 +418,7 @@ function PasoValidacion({ inscripcion, seleccionGuardada, creditosGuardados, sim
   );
 }
 
-function ResumenSeleccion({ seleccion, creditos }) {
+function ResumenSeleccion({ seleccion, creditos }: { seleccion: Seleccion[]; creditos: number }) {
   return (
     <>
       <section className="card">

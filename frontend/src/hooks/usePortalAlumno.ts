@@ -2,17 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../services/api";
 import { nombreCarrera } from "../data/carreras";
 import { LIMITE_CREDITOS } from "../data/mockData";
+import type { AlumnoConCarrera, Dictamen, Inscripcion, Materia, Periodo, Seleccion } from "../types";
 
 /*
   Estado compartido del portal del alumno.
   Se crea una sola vez en AlumnoLayout y se pasa a cada página con <Outlet context>.
 */
 export function usePortalAlumno() {
-  const [alumno, setAlumno] = useState(null);
-  const [periodo, setPeriodo] = useState(null);
-  const [oferta, setOferta] = useState([]);
-  const [inscripcion, setInscripcion] = useState(null);
-  const [borrador, setBorrador] = useState([]); // ids de grupo mientras el alumno elige
+  const [alumno, setAlumno] = useState<AlumnoConCarrera | null>(null);
+  const [periodo, setPeriodo] = useState<Periodo | null>(null);
+  const [oferta, setOferta] = useState<Materia[]>([]);
+  const [inscripcion, setInscripcion] = useState<Inscripcion | null>(null);
+  const [borrador, setBorrador] = useState<string[]>([]); // ids de grupo mientras el alumno elige
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
@@ -27,8 +28,12 @@ export function usePortalAlumno() {
         setInscripcion(i);
         setBorrador(i.grupos);
       })
-      .catch(() => activo && setError("No pudimos cargar tu información. Recarga la página."))
-      .finally(() => activo && setCargando(false));
+      .catch(() => {
+        if (activo) setError("No pudimos cargar tu información. Recarga la página.");
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
     return () => {
       activo = false;
     };
@@ -36,25 +41,26 @@ export function usePortalAlumno() {
 
   // Índice grupoId -> { materia, grupo } para resolver rápido
   const indiceGrupos = useMemo(() => {
-    const mapa = new Map();
+    const mapa = new Map<string, Seleccion>();
     for (const materia of oferta) for (const grupo of materia.grupos) mapa.set(grupo.id, { materia, grupo });
     return mapa;
   }, [oferta]);
 
   const resolver = useCallback(
-    (ids) => ids.map((id) => indiceGrupos.get(id)).filter(Boolean),
+    (ids: string[]): Seleccion[] =>
+      ids.map((id) => indiceGrupos.get(id)).filter((s): s is Seleccion => Boolean(s)),
     [indiceGrupos]
   );
 
   const seleccionBorrador = useMemo(() => resolver(borrador), [resolver, borrador]);
   const seleccionGuardada = useMemo(() => resolver(inscripcion?.grupos ?? []), [resolver, inscripcion]);
 
-  const creditos = (sel) => sel.reduce((t, { materia }) => t + materia.creditos, 0);
+  const creditos = (sel: Seleccion[]) => sel.reduce((t, { materia }) => t + materia.creditos, 0);
 
   /* ----- Acciones ----- */
 
   // Agrega un grupo; si ya había otro grupo de la misma materia, lo reemplaza. Si es el mismo, lo quita.
-  function alternarGrupo(claveMateria, grupoId) {
+  function alternarGrupo(claveMateria: string, grupoId: string) {
     setBorrador((actual) => {
       if (actual.includes(grupoId)) return actual.filter((id) => id !== grupoId);
       const sinMateria = actual.filter((id) => indiceGrupos.get(id)?.materia.clave !== claveMateria);
@@ -62,7 +68,7 @@ export function usePortalAlumno() {
     });
   }
 
-  function quitarMateria(claveMateria) {
+  function quitarMateria(claveMateria: string) {
     setBorrador((actual) => actual.filter((id) => indiceGrupos.get(id)?.materia.clave !== claveMateria));
   }
 
@@ -77,13 +83,13 @@ export function usePortalAlumno() {
     setBorrador(nueva.grupos);
   }
 
-  async function enviarComprobante(archivo) {
+  async function enviarComprobante(archivo: File) {
     const nueva = await api.subirComprobante(archivo);
     setInscripcion(nueva);
   }
 
   // Solo demo
-  function simularDictamen(estado, motivo) {
+  function simularDictamen(estado: Dictamen, motivo?: string) {
     setInscripcion(api.simularDictamen(estado, motivo));
   }
   function reiniciarDemo() {
